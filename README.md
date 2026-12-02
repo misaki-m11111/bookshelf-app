@@ -7,6 +7,18 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## BookShelfの初期ユーザー設定
+
+初期データを投入する前に、開発用の `.env` に `BOOKSHELF_SEED_USER_PASSWORD` を設定します。すでに `.env` がある場合は、そのファイルに設定行を追加してください。
+
+```dotenv
+BOOKSHELF_SEED_USER_PASSWORD=
+```
+
+`=` の右側に、要件スプレッドシートのシート9「シーディング要件」E4にある初期ユーザー共通のパスワードを入れてください。設定が空、または8文字未満・72バイト超の場合、初期ユーザーの登録前に停止します。Seederは設定値をハッシュ化して保存します。`.env` はローカルに保持し、Gitには含めないでください。
+
+初回のMigrationとSeederは開発用DB `laravel` が対象です。`testing` はPHPUnit専用です。Laravelの設定キャッシュが有効な場合は、`.env` の変更が反映される状態にしてから初期投入してください。
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
