@@ -1,18 +1,18 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}" novalidate>
+    <form method="POST" action="{{ route('register.store') }}" novalidate>
         @csrf
 
         <!-- Name -->
         <div>
             <x-input-label for="name" :value="__('お名前')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" autofocus />
+            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="is_string(old('name')) ? old('name') : null" autofocus />
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 
         <!-- Email Address -->
         <div class="mt-4">
             <x-input-label for="email" :value="__('メールアドレス')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="text" name="email" :value="old('email')" />
+            <x-text-input id="email" class="block mt-1 w-full" type="text" name="email" :value="is_string(old('email')) ? old('email') : null" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
@@ -31,10 +31,12 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a href="{{ route('login') }}"
-                class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                {{ __('ログイン') }}
-            </a>
+            @if (Route::has('login'))
+                <a href="{{ route('login') }}"
+                    class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    {{ __('ログイン') }}
+                </a>
+            @endif
 
             <x-primary-button class="ml-4">
                 {{ __('登録') }}
