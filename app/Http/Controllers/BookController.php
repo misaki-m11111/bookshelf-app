@@ -104,6 +104,17 @@ class BookController extends Controller
         return redirect()->route('books.show', $book)->with('success', '書籍を更新しました。');
     }
 
+    public function destroy(Book $book): RedirectResponse
+    {
+        $this->authorize('delete', $book);
+
+        DB::transaction(function () use ($book): void {
+            $book->delete();
+        });
+
+        return redirect()->route('books.index')->with('success', '書籍を削除しました。');
+    }
+
     private function isDuplicateIsbn(UniqueConstraintViolationException $exception): bool
     {
         $driverMessage = $exception->errorInfo[2] ?? '';
