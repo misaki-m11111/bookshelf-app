@@ -7,11 +7,13 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="mb-4 flex justify-end">
-                <a href="{{ route('books.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                    書籍を登録
-                </a>
-            </div>
+            @if (Route::has('books.create'))
+                <div class="mb-4 flex justify-end">
+                    <a href="{{ route('books.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        書籍を登録
+                    </a>
+                </div>
+            @endif
 
             @if(session('success'))
                 <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
@@ -25,8 +27,10 @@
                         <p class="text-gray-500">書籍が登録されていません。</p>
                     @else
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            @php($cardTag = Route::has('books.show') ? 'a' : 'div')
                             @foreach($books as $book)
-                                <a href="{{ route('books.show', $book) }}" class="block border rounded-lg p-4 shadow hover:shadow-lg transition cursor-pointer">
+                                <{{ $cardTag }} @if ($cardTag === 'a') href="{{ route('books.show', $book) }}" @endif
+                                    @class(['block border rounded-lg p-4 shadow', 'hover:shadow-lg transition cursor-pointer' => $cardTag === 'a'])>
                                     @if($book->image_url)
                                         <img src="{{ $book->image_url }}" alt="{{ $book->title }}" class="w-full h-48 object-cover mb-4 rounded">
                                     @else
@@ -34,7 +38,7 @@
                                             <span class="text-gray-500">画像なし</span>
                                         </div>
                                     @endif
-                                    <h3 class="font-bold text-lg mb-2 text-blue-600 hover:text-blue-800">
+                                    <h3 @class(['font-bold text-lg mb-2 text-blue-600', 'hover:text-blue-800' => $cardTag === 'a'])>
                                         {{ $book->title }}
                                     </h3>
                                     <p class="text-gray-600 text-sm mb-2">{{ $book->author }}</p>
@@ -43,7 +47,7 @@
                                             <span class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded">{{ $genre->name }}</span>
                                         @endforeach
                                     </div>
-                                    @if($book->reviews_avg_rating)
+                                    @if($book->reviews_avg_rating !== null)
                                         <div class="flex items-center">
                                             <span class="text-yellow-500">
                                                 @for($i = 1; $i <= 5; $i++)
@@ -59,7 +63,7 @@
                                             </span>
                                         </div>
                                     @endif
-                                </a>
+                                </{{ $cardTag }}>
                             @endforeach
                         </div>
 
