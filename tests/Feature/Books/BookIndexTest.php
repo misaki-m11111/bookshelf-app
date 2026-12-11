@@ -29,7 +29,8 @@ class BookIndexTest extends DatabaseTestCase
             ->assertSee('書籍が登録されていません。')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('href="'.route('register').'"', false)
-            ->assertDontSeeText('書籍を登録')
+            ->assertSee('href="'.route('books.create').'"', false)
+            ->assertSeeText('書籍を登録')
             ->assertDontSeeText('ランキング');
     }
 
@@ -47,7 +48,8 @@ class BookIndexTest extends DatabaseTestCase
             ->assertSee('action="'.route('logout').'"', false)
             ->assertDontSeeText('お気に入り')
             ->assertDontSeeText('ジャンル管理')
-            ->assertDontSeeText('書籍登録');
+            ->assertSee('href="'.route('books.create').'"', false)
+            ->assertSeeText('書籍登録');
     }
 
     public function test_books_are_paginated_by_creation_time_then_id_in_descending_order(): void
