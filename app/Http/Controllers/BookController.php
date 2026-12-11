@@ -18,4 +18,18 @@ class BookController extends Controller
 
         return view('books.index', ['books' => $books]);
     }
+
+    public function show(Book $book): View
+    {
+        $book->load([
+            'genres',
+            'reviews' => fn ($reviews) => $reviews
+                ->with('user')
+                ->withCount('likedByUsers')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id'),
+        ]);
+
+        return view('books.show', ['book' => $book]);
+    }
 }

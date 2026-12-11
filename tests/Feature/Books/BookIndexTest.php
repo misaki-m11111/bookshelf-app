@@ -97,7 +97,8 @@ class BookIndexTest extends DatabaseTestCase
             ->assertSeeText('(4.5)');
 
         $this->assertSame(1, substr_count($response->getContent(), 'text-yellow-500'));
-        $this->assertSame(0, substr_count($response->getContent(), 'href="'.url('/books/')));
+        $response->assertSee('href="'.route('books.show', $book).'"', false)
+            ->assertSee('href="'.route('books.show', $unreviewed).'"', false);
     }
 
     public function test_genre_and_review_queries_do_not_increase_with_the_number_of_books(): void
