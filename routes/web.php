@@ -18,6 +18,8 @@ use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 Route::get('/', [BookController::class, 'index'])->name('books.index');
 
+Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show');
+
 Route::middleware('guest:web')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
