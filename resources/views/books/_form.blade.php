@@ -1,5 +1,21 @@
 @php
+    $oldText = function (string $field, string $default = ''): string {
+        $value = old($field, $default);
+
+        return is_scalar($value) ? (string) $value : '';
+    };
+
     $bookGenreIds = isset($book) ? $book->genres->pluck('id')->toArray() : [];
+    $previousGenreIds = old('genres', $errors->any() ? [] : $bookGenreIds);
+    $selectedGenreIds = [];
+
+    if (is_array($previousGenreIds)) {
+        foreach ($previousGenreIds as $id) {
+            if (is_int($id) || is_string($id)) {
+                $selectedGenreIds[] = (string) $id;
+            }
+        }
+    }
 @endphp
 
 @csrf
@@ -9,7 +25,7 @@
         <label for="title" class="block font-medium text-sm text-gray-700 mb-1">
             タイトル <span class="text-red-500">*</span>
         </label>
-        <input type="text" name="title" id="title" value="{{ old('title', $book->title ?? '') }}"
+        <input type="text" name="title" id="title" value="{{ $oldText('title', (string) ($book->title ?? '')) }}"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full"
             placeholder="書籍のタイトルを入力">
         @error('title')
@@ -22,7 +38,7 @@
         <label for="author" class="block font-medium text-sm text-gray-700 mb-1">
             著者 <span class="text-red-500">*</span>
         </label>
-        <input type="text" name="author" id="author" value="{{ old('author', $book->author ?? '') }}"
+        <input type="text" name="author" id="author" value="{{ $oldText('author', (string) ($book->author ?? '')) }}"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full"
             placeholder="著者名を入力">
         @error('author')
@@ -35,7 +51,7 @@
         <label for="isbn" class="block font-medium text-sm text-gray-700 mb-1">
             ISBN-13 <span class="text-red-500">*</span>
         </label>
-        <input type="text" name="isbn" id="isbn" value="{{ old('isbn', $book->isbn ?? '') }}"
+        <input type="text" name="isbn" id="isbn" value="{{ $oldText('isbn', (string) ($book->isbn ?? '')) }}"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full"
             placeholder="9784000000000">
         <p class="text-xs text-gray-500 mt-1">13桁のISBNコードを入力してください</p>
@@ -49,7 +65,7 @@
         <label for="published_date" class="block font-medium text-sm text-gray-700 mb-1">
             出版日 <span class="text-red-500">*</span>
         </label>
-        <input type="date" name="published_date" id="published_date" value="{{ old('published_date', $book->published_date ?? '') }}"
+        <input type="date" name="published_date" id="published_date" value="{{ $oldText('published_date', isset($book) ? $book->published_date->format('Y-m-d') : '') }}"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full">
         @error('published_date')
             <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
@@ -63,7 +79,7 @@
         </label>
         <textarea name="description" id="description" rows="4"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full"
-            placeholder="書籍の説明を入力（任意）">{{ old('description', $book->description ?? '') }}</textarea>
+            placeholder="書籍の説明を入力（任意）">{{ $oldText('description', (string) ($book->description ?? '')) }}</textarea>
         @error('description')
             <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
         @enderror
@@ -74,7 +90,7 @@
         <label for="image_url" class="block font-medium text-sm text-gray-700 mb-1">
             画像URL
         </label>
-        <input type="text" name="image_url" id="image_url" value="{{ old('image_url', $book->image_url ?? '') }}"
+        <input type="text" name="image_url" id="image_url" value="{{ $oldText('image_url', (string) ($book->image_url ?? '')) }}"
             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm block w-full"
             placeholder="https://example.com/image.jpg">
         <p class="text-xs text-gray-500 mt-1">書籍の表紙画像のURLを入力してください（任意）</p>
@@ -97,7 +113,7 @@
                         <label class="inline-flex items-center cursor-pointer hover:bg-gray-100 p-2 rounded">
                             <input type="checkbox" name="genres[]" value="{{ $genre->id }}"
                                 class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-                                @if(in_array($genre->id, old('genres', $bookGenreIds))) checked @endif>
+                                @if(in_array((string) $genre->id, $selectedGenreIds, true)) checked @endif>
                             <span class="ml-2 text-sm text-gray-700">{{ $genre->name }}</span>
                         </label>
                     @endforeach
