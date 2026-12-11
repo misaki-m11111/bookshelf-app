@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookRequest;
+use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Genre;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -69,6 +70,38 @@ class BookController extends Controller
         ]);
 
         return view('books.show', ['book' => $book]);
+    }
+
+    public function edit(Book $book): View
+    {
+        $this->authorize('update', $book);
+
+        $book->load('genres');
+        $genres = Genre::query()->orderBy('created_at')->orderBy('id')->get();
+
+        return view('books.edit', ['book' => $book, 'genres' => $genres]);
+    }
+
+    public function update(UpdateBookRequest $request, Book $book): RedirectResponse
+    {
+        $attributes = $request->safe()->except('genres');
+        $genreIds = $request->validated('genres');
+
+        try {
+            DB::transaction(function () use ($book, $attributes, $genreIds): void {
+                $book->update($attributes);
+                $book->genres()->sync($genreIds);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! $this->isDuplicateIsbn($exception)) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['isbn' => $request->messages()['isbn.unique']])
+                ->redirectTo(route('books.edit', $book));
+        }
+
+        return redirect()->route('books.show', $book)->with('success', '書籍を更新しました。');
     }
 
     private function isDuplicateIsbn(UniqueConstraintViolationException $exception): bool
