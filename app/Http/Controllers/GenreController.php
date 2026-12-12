@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreGenreRequest;
+use App\Http\Requests\UpdateGenreRequest;
 use App\Models\Genre;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -32,10 +33,7 @@ class GenreController extends Controller
         try {
             Genre::create($request->validated());
         } catch (UniqueConstraintViolationException $exception) {
-            $driverMessage = $exception->errorInfo[2] ?? '';
-
-            if (! str_ends_with($driverMessage, " for key 'genres_name_unique'")
-                && ! str_ends_with($driverMessage, " for key 'genres.genres_name_unique'")) {
+            if (! $this->isDuplicateGenreName($exception)) {
                 throw $exception;
             }
 
@@ -55,5 +53,34 @@ class GenreController extends Controller
             ->paginate(10);
 
         return view('genres.show', ['genre' => $genre, 'books' => $books]);
+    }
+
+    public function edit(Genre $genre): View
+    {
+        return view('genres.edit', ['genre' => $genre]);
+    }
+
+    public function update(UpdateGenreRequest $request, Genre $genre): RedirectResponse
+    {
+        try {
+            $genre->update($request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! $this->isDuplicateGenreName($exception)) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['name' => $request->messages()['name.unique']])
+                ->redirectTo(route('genres.edit', $genre));
+        }
+
+        return redirect()->route('genres.index')->with('success', 'ジャンルを更新しました。');
+    }
+
+    private function isDuplicateGenreName(UniqueConstraintViolationException $exception): bool
+    {
+        $driverMessage = $exception->errorInfo[2] ?? '';
+
+        return str_ends_with($driverMessage, " for key 'genres_name_unique'")
+            || str_ends_with($driverMessage, " for key 'genres.genres_name_unique'");
     }
 }

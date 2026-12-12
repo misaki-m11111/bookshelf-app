@@ -59,7 +59,7 @@ class GenreIndexTest extends DatabaseTestCase
                 $sameDate->name, '1冊',
                 $newest->name, '0冊',
             ])
-            ->assertDontSeeText('編集')
+            ->assertSee('href="'.route('genres.edit', $oldest).'"', false)
             ->assertDontSeeText('削除');
     }
 
