@@ -7,11 +7,13 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="mb-4 flex justify-end">
-                <a href="{{ route('genres.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                    ジャンルを登録
-                </a>
-            </div>
+            @if (Route::has('genres.create'))
+                <div class="mb-4 flex justify-end">
+                    <a href="{{ route('genres.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        ジャンルを登録
+                    </a>
+                </div>
+            @endif
 
             @if(session('success'))
                 <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
@@ -42,18 +44,26 @@
                                 @foreach($genres as $genre)
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <a href="{{ route('genres.show', $genre) }}" class="text-blue-600 hover:text-blue-800">
+                                            @if (Route::has('genres.show'))
+                                                <a href="{{ route('genres.show', $genre) }}" class="text-blue-600 hover:text-blue-800">
+                                                    {{ $genre->name }}
+                                                </a>
+                                            @else
                                                 {{ $genre->name }}
-                                            </a>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">{{ $genre->books_count }}冊</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                            <a href="{{ route('genres.edit', $genre) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">編集</a>
-                                            <form action="{{ route('genres.destroy', $genre) }}" method="POST" class="inline" onsubmit="return confirm('本当に削除しますか？');" novalidate>
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-red-600 hover:text-red-900">削除</button>
-                                            </form>
+                                            @if (Route::has('genres.edit'))
+                                                <a href="{{ route('genres.edit', $genre) }}" class="text-indigo-600 hover:text-indigo-900 mr-3">編集</a>
+                                            @endif
+                                            @if (Route::has('genres.destroy'))
+                                                <form action="{{ route('genres.destroy', $genre) }}" method="POST" class="inline" onsubmit="return confirm('本当に削除しますか？');" novalidate>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-red-600 hover:text-red-900">削除</button>
+                                                </form>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
