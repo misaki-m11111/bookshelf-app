@@ -27,6 +27,8 @@ Route::middleware('auth:web')->group(function () {
     Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('books.destroy');
 
     Route::get('/genres', [GenreController::class, 'index'])->name('genres.index');
+    Route::get('/genres/create', [GenreController::class, 'create'])->name('genres.create');
+    Route::post('/genres', [GenreController::class, 'store'])->name('genres.store');
     Route::get('/genres/{genre}', [GenreController::class, 'show'])->name('genres.show');
 });
 

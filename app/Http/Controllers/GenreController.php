@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreGenreRequest;
 use App\Models\Genre;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class GenreController extends Controller
@@ -16,6 +20,30 @@ class GenreController extends Controller
             ->get();
 
         return view('genres.index', ['genres' => $genres]);
+    }
+
+    public function create(): View
+    {
+        return view('genres.create');
+    }
+
+    public function store(StoreGenreRequest $request): RedirectResponse
+    {
+        try {
+            Genre::create($request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            $driverMessage = $exception->errorInfo[2] ?? '';
+
+            if (! str_ends_with($driverMessage, " for key 'genres_name_unique'")
+                && ! str_ends_with($driverMessage, " for key 'genres.genres_name_unique'")) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['name' => $request->messages()['name.unique']])
+                ->redirectTo(route('genres.create'));
+        }
+
+        return redirect()->route('genres.index')->with('success', 'ジャンルを登録しました。');
     }
 
     public function show(Genre $genre): View
