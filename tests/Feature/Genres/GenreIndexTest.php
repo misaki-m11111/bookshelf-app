@@ -23,14 +23,15 @@ class GenreIndexTest extends DatabaseTestCase
         $this->get('/genres')->assertRedirect(route('login'));
     }
 
-    public function test_signed_in_users_see_the_empty_list_without_unavailable_actions(): void
+    public function test_signed_in_users_see_the_empty_list_and_the_registration_link(): void
     {
         $this->actingAs(User::factory()->create())
             ->get(route('genres.index'))
             ->assertOk()
             ->assertViewIs('genres.index')
             ->assertSeeText('ジャンルが登録されていません。')
-            ->assertDontSeeText('ジャンルを登録');
+            ->assertSeeText('ジャンルを登録')
+            ->assertSee('href="'.route('genres.create').'"', false);
     }
 
     public function test_genres_show_their_book_counts_in_creation_time_then_id_order(): void
@@ -58,7 +59,6 @@ class GenreIndexTest extends DatabaseTestCase
                 $sameDate->name, '1冊',
                 $newest->name, '0冊',
             ])
-            ->assertDontSeeText('ジャンルを登録')
             ->assertDontSeeText('編集')
             ->assertDontSeeText('削除');
     }
