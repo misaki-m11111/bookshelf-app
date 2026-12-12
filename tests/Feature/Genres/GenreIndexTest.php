@@ -60,7 +60,7 @@ class GenreIndexTest extends DatabaseTestCase
                 $newest->name, '0冊',
             ])
             ->assertSee('href="'.route('genres.edit', $oldest).'"', false)
-            ->assertDontSeeText('削除');
+            ->assertSee('action="'.route('genres.destroy', $oldest).'"', false);
     }
 
     private function createGenre(string $name, string $createdAt): Genre
