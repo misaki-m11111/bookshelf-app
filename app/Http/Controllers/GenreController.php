@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreGenreRequest;
 use App\Http\Requests\UpdateGenreRequest;
 use App\Models\Genre;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -74,6 +75,27 @@ class GenreController extends Controller
         }
 
         return redirect()->route('genres.index')->with('success', 'ジャンルを更新しました。');
+    }
+
+    public function destroy(Genre $genre): RedirectResponse
+    {
+        if (! $genre->books()->exists()) {
+            try {
+                $genre->delete();
+
+                return redirect()->route('genres.index')->with('success', 'ジャンルを削除しました。');
+            } catch (QueryException $exception) {
+                $errorInfo = $exception->errorInfo ?? [];
+
+                if (($errorInfo[0] ?? null) !== '23000'
+                    || (int) ($errorInfo[1] ?? 0) !== 1451
+                    || ! str_contains($errorInfo[2] ?? '', 'CONSTRAINT `book_genre_genre_id_foreign`')) {
+                    throw $exception;
+                }
+            }
+        }
+
+        return redirect()->route('genres.index')->with('error', '書籍が紐づいているジャンルは削除できません。');
     }
 
     private function isDuplicateGenreName(UniqueConstraintViolationException $exception): bool
