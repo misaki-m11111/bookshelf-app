@@ -8,6 +8,7 @@ use App\Models\Book;
 use App\Models\Review;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -48,5 +49,19 @@ class ReviewController extends Controller
 
         return redirect()->route('books.show', $review->book_id)
             ->with('success', 'レビューを更新しました。');
+    }
+
+    public function destroy(Review $review): RedirectResponse
+    {
+        $this->authorize('delete', $review);
+
+        $bookId = $review->book_id;
+
+        DB::transaction(function () use ($review): void {
+            $review->delete();
+        });
+
+        return redirect()->route('books.show', $bookId)
+            ->with('success', 'レビューを削除しました。');
     }
 }
