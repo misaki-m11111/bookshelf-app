@@ -53,7 +53,8 @@ class BookShowTest extends DatabaseTestCase
             ->assertSeeText('いいね (2)')
             ->assertSee('href="'.route('books.index').'"', false)
             ->assertSeeText('一覧に戻る')
-            ->assertDontSeeText('レビューを投稿するには');
+            ->assertSeeText('レビューを投稿するには')
+            ->assertDontSee('action="'.route('reviews.store', $book).'"', false);
     }
 
     public function test_a_signed_in_non_owner_can_see_reviews_in_order_and_no_pending_actions(): void
@@ -70,7 +71,7 @@ class BookShowTest extends DatabaseTestCase
             ->assertOk()
             ->assertSeeTextInOrder(['先に作成された新しいレビュー', '同日時の大きいID', '同日時の小さいID'])
             ->assertSeeText('いいね (0)')
-            ->assertDontSeeText('レビューを投稿')
+            ->assertSee('action="'.route('reviews.store', $book).'"', false)
             ->assertDontSeeText('編集')
             ->assertDontSeeText('削除')
             ->assertDontSee('お気に入りに追加');
