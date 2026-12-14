@@ -47,7 +47,8 @@ class BookIndexTest extends DatabaseTestCase
             ->assertSeeText('ログインしました。')
             ->assertSee('action="'.route('logout').'"', false)
             ->assertDontSeeText('お気に入り')
-            ->assertDontSeeText('ジャンル管理')
+            ->assertSee('href="'.route('genres.index').'"', false)
+            ->assertSeeText('ジャンル管理')
             ->assertSee('href="'.route('books.create').'"', false)
             ->assertSeeText('書籍登録');
     }
