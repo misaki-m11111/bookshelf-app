@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreReviewRequest;
+use App\Http\Requests\UpdateReviewRequest;
 use App\Models\Book;
+use App\Models\Review;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class ReviewController extends Controller
 {
@@ -30,5 +33,20 @@ class ReviewController extends Controller
         }
 
         return redirect()->route('books.show', $book)->with('success', 'レビューを投稿しました。');
+    }
+
+    public function edit(Review $review): View
+    {
+        $this->authorize('update', $review);
+
+        return view('reviews.edit', ['review' => $review]);
+    }
+
+    public function update(UpdateReviewRequest $request, Review $review): RedirectResponse
+    {
+        $review->update($request->validated());
+
+        return redirect()->route('books.show', $review->book_id)
+            ->with('success', 'レビューを更新しました。');
     }
 }
