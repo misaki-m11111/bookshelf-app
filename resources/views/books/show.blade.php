@@ -110,6 +110,9 @@
                                     <h3 class="font-semibold mb-3">レビューを投稿</h3>
                                     <form action="{{ route('reviews.store', $book) }}" method="POST" novalidate>
                                         @csrf
+                                        @error('review')
+                                            <p class="mb-4 text-sm text-red-600">{{ $message }}</p>
+                                        @enderror
                                         <div class="mb-4">
                                             <label for="rating" class="block text-sm font-medium text-gray-700 mb-1">評価</label>
                                             <select name="rating" id="rating" class="border-gray-300 rounded-md shadow-sm">
