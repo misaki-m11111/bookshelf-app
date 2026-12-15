@@ -129,9 +129,10 @@
                                         </div>
                                         <div class="mb-4">
                                             <label for="comment" class="block text-sm font-medium text-gray-700 mb-1">コメント</label>
+                                            @php($comment = old('comment'))
                                             <textarea name="comment" id="comment" rows="3"
                                                 class="border-gray-300 rounded-md shadow-sm w-full"
-                                                placeholder="この書籍の感想を書いてください">{{ old('comment') }}</textarea>
+                                                placeholder="この書籍の感想を書いてください">{{ is_string($comment) ? $comment : '' }}</textarea>
                                             @error('comment')
                                                 <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                                             @enderror

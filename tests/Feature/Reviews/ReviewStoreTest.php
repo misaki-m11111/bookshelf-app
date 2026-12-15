@@ -68,6 +68,8 @@ class ReviewStoreTest extends DatabaseTestCase
 
     public function test_invalid_rating_and_comment_return_japanese_errors(): void
     {
+        $this->withoutVite();
+
         $user = User::factory()->create();
         $book = $this->createBook($user);
         $this->actingAs($user);
@@ -84,6 +86,31 @@ class ReviewStoreTest extends DatabaseTestCase
                 ->assertRedirect(route('books.show', $book))
                 ->assertSessionHasErrors($errors);
         }
+
+        $this->get(route('books.show', $book))
+            ->assertOk()
+            ->assertSee('placeholder="この書籍の感想を書いてください">感想</textarea>', false);
+
+        $this->assertDatabaseMissing('reviews', ['book_id' => $book->id]);
+    }
+
+    public function test_array_comment_returns_to_book_details_with_an_empty_comment_field(): void
+    {
+        $this->withoutVite();
+
+        $user = User::factory()->create();
+        $book = $this->createBook($user);
+
+        $this->actingAs($user)
+            ->followingRedirects()
+            ->post(route('reviews.store', $book), [
+                'rating' => '4',
+                'comment' => ['配列の感想'],
+            ])
+            ->assertOk()
+            ->assertViewIs('books.show')
+            ->assertSeeText('コメントは文字列で入力してください。')
+            ->assertSee('placeholder="この書籍の感想を書いてください"></textarea>', false);
 
         $this->assertDatabaseMissing('reviews', ['book_id' => $book->id]);
     }
