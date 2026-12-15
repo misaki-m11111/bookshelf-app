@@ -110,6 +110,9 @@
                                     <h3 class="font-semibold mb-3">レビューを投稿</h3>
                                     <form action="{{ route('reviews.store', $book) }}" method="POST" novalidate>
                                         @csrf
+                                        @error('review')
+                                            <p class="mb-4 text-sm text-red-600">{{ $message }}</p>
+                                        @enderror
                                         <div class="mb-4">
                                             <label for="rating" class="block text-sm font-medium text-gray-700 mb-1">評価</label>
                                             <select name="rating" id="rating" class="border-gray-300 rounded-md shadow-sm">
@@ -126,9 +129,10 @@
                                         </div>
                                         <div class="mb-4">
                                             <label for="comment" class="block text-sm font-medium text-gray-700 mb-1">コメント</label>
+                                            @php($comment = old('comment'))
                                             <textarea name="comment" id="comment" rows="3"
                                                 class="border-gray-300 rounded-md shadow-sm w-full"
-                                                placeholder="この書籍の感想を書いてください">{{ old('comment') }}</textarea>
+                                                placeholder="この書籍の感想を書いてください">{{ is_string($comment) ? $comment : '' }}</textarea>
                                             @error('comment')
                                                 <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                                             @enderror
