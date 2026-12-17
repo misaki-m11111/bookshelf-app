@@ -31,7 +31,7 @@
                                 <!-- お気に入りボタン -->
                                 @if (Route::has('favorites.toggle'))
                                     @auth
-                                        @if(Auth::user()->favoriteBooks->contains($book->id))
+                                        @if (Auth::user()->favoriteBooks()->whereKey($book->id)->exists())
                                             <form action="{{ route('favorites.toggle', $book) }}" method="POST" novalidate>
                                                 @csrf
                                                 <button type="submit" class="text-red-500 hover:text-red-700" title="お気に入りから削除">
