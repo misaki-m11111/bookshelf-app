@@ -57,7 +57,7 @@ class BookShowTest extends DatabaseTestCase
             ->assertDontSee('action="'.route('reviews.store', $book).'"', false);
     }
 
-    public function test_a_signed_in_non_owner_can_see_reviews_in_order_and_no_pending_actions(): void
+    public function test_a_signed_in_non_owner_can_see_reviews_in_order_and_available_actions(): void
     {
         $owner = User::factory()->create();
         $visitor = User::factory()->create();
@@ -74,7 +74,8 @@ class BookShowTest extends DatabaseTestCase
             ->assertSee('action="'.route('reviews.store', $book).'"', false)
             ->assertDontSeeText('編集')
             ->assertDontSeeText('削除')
-            ->assertDontSee('お気に入りに追加');
+            ->assertSee('action="'.route('favorites.toggle', $book).'"', false)
+            ->assertSee('title="お気に入りに追加"', false);
     }
 
     public function test_empty_optional_fields_and_reviews_render_successfully(): void

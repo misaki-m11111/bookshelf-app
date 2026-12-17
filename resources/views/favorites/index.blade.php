@@ -9,6 +9,15 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
+                    @if (session('success'))
+                        <p class="mb-4 rounded bg-green-100 p-4 text-green-800">
+                            {{ session('success') }}
+                        </p>
+                    @endif
+                    @error('page')
+                        <p class="mb-4 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+
                     @if($books->count() > 0)
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             @foreach($books as $book)
@@ -30,6 +39,7 @@
                                         <span class="text-sm text-gray-500">ISBN: {{ $book->isbn }}</span>
                                         <form action="{{ route('favorites.toggle', $book) }}" method="POST" novalidate>
                                             @csrf
+                                            <input type="hidden" name="page" value="{{ $books->currentPage() }}">
                                             <button type="submit" class="text-red-500 hover:text-red-700">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
                                                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
