@@ -31,7 +31,8 @@ class BookIndexTest extends DatabaseTestCase
             ->assertSee('href="'.route('register').'"', false)
             ->assertSee('href="'.route('books.create').'"', false)
             ->assertSeeText('書籍を登録')
-            ->assertDontSeeText('ランキング');
+            ->assertSee('href="'.route('ranking.index').'"', false)
+            ->assertSeeText('ランキング');
     }
 
     public function test_signed_in_users_can_view_the_list_and_the_success_message(): void

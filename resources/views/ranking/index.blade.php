@@ -15,14 +15,14 @@
                         <div class="space-y-4">
                             @foreach($rankedBooks as $index => $book)
                                 <a href="{{ route('books.show', $book) }}" class="block hover:bg-gray-50 transition rounded-lg">
-                                    <div class="flex items-center p-4 border rounded-lg {{ $index < 3 ? 'border-yellow-300 bg-yellow-50' : 'border-gray-200' }}">
+                                    <div class="flex flex-wrap items-center p-4 border rounded-lg sm:flex-nowrap {{ $index < 3 ? 'border-yellow-300 bg-yellow-50' : 'border-gray-200' }}">
                                         <!-- 順位 -->
-                                        <div class="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-full {{ $index === 0 ? 'bg-yellow-400 text-white' : ($index === 1 ? 'bg-gray-300 text-white' : ($index === 2 ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600')) }} font-bold text-xl mr-4">
+                                        <div class="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-full {{ $index === 0 ? 'bg-yellow-400 text-white' : ($index === 1 ? 'bg-gray-300 text-white' : ($index === 2 ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600')) }} font-bold text-xl mr-2 sm:mr-4">
                                             {{ $index + 1 }}
                                         </div>
 
                                         <!-- 書籍画像 -->
-                                        <div class="flex-shrink-0 w-16 h-20 mr-4">
+                                        <div class="flex-shrink-0 w-12 h-16 mr-2 sm:w-16 sm:h-20 sm:mr-4">
                                             @if($book->image_url)
                                                 <img src="{{ $book->image_url }}" alt="{{ $book->title }}" class="w-full h-full object-cover rounded shadow">
                                             @else
@@ -33,30 +33,32 @@
                                         </div>
 
                                         <!-- 書籍情報 -->
-                                        <div class="flex-grow min-w-0">
+                                        <div class="flex-1 min-w-0">
                                             <h3 class="text-lg font-semibold text-blue-600 hover:text-blue-800 truncate">
                                                 {{ $book->title }}
                                             </h3>
                                             <p class="text-sm text-gray-600">{{ $book->author }}</p>
-                                            <div class="flex items-center mt-1">
-                                                @for($i = 1; $i <= 5; $i++)
-                                                    @if($i <= round($book->reviews_avg_rating))
-                                                        <span class="text-yellow-400">★</span>
-                                                    @else
-                                                        <span class="text-gray-300">★</span>
-                                                    @endif
-                                                @endfor
-                                                <span class="ml-2 text-sm text-gray-600">
+                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                                                <span class="inline-flex">
+                                                    @for($i = 1; $i <= 5; $i++)
+                                                        @if($i <= round($book->reviews_avg_rating))
+                                                            <span class="text-yellow-400">★</span>
+                                                        @else
+                                                            <span class="text-gray-300">★</span>
+                                                        @endif
+                                                    @endfor
+                                                </span>
+                                                <span class="whitespace-nowrap text-sm text-gray-600">
                                                     {{ number_format($book->reviews_avg_rating, 2) }}
                                                 </span>
-                                                <span class="ml-2 text-xs text-gray-500">
+                                                <span class="whitespace-nowrap text-xs text-gray-500">
                                                     ({{ $book->reviews_count }}件のレビュー)
                                                 </span>
                                             </div>
                                         </div>
 
                                         <!-- 評価バッジ -->
-                                        <div class="flex-shrink-0 ml-4">
+                                        <div class="basis-full flex-shrink-0 mt-2 sm:basis-auto sm:mt-0 sm:ml-4">
                                             <div class="text-center">
                                                 <div class="text-2xl font-bold {{ $index < 3 ? 'text-yellow-500' : 'text-gray-600' }}">
                                                     {{ number_format($book->reviews_avg_rating, 1) }}
