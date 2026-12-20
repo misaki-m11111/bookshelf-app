@@ -69,4 +69,20 @@ class BookController extends Controller
             ],
         ]);
     }
+
+    public function show(Book $book): BookResource
+    {
+        $book->load([
+            'genres',
+            'reviews' => fn ($reviews) => $reviews
+                ->with('user')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id'),
+        ]);
+
+        $book->loadAvg('reviews', 'rating');
+        $book->loadCount('reviews');
+
+        return new BookResource($book);
+    }
 }
