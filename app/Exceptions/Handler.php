@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -33,12 +34,12 @@ class Handler extends ExceptionHandler
 
     protected function shouldReturnJson($request, Throwable $e): bool
     {
-        return $request->is('api/v1/books') || parent::shouldReturnJson($request, $e);
+        return $this->isBookApiRequest($request) || parent::shouldReturnJson($request, $e);
     }
 
     protected function prepareJsonResponse($request, Throwable $e): JsonResponse
     {
-        if (! $request->is('api/v1/books')) {
+        if (! $this->isBookApiRequest($request)) {
             return parent::prepareJsonResponse($request, $e);
         }
 
@@ -48,5 +49,11 @@ class Handler extends ExceptionHandler
         return response()->json([
             'message' => Response::$statusTexts[$status] ?? 'Server Error',
         ], $status, $headers);
+    }
+
+    private function isBookApiRequest(Request $request): bool
+    {
+        return $request->is('api/v1/books')
+            || ($request->is('api/v1/books/*') && $request->segment(5) === null);
     }
 }
