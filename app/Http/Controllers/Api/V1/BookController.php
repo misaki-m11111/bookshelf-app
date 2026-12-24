@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexBookRequest;
 use App\Http\Requests\Api\V1\StoreBookRequest;
+use App\Http\Requests\Api\V1\UpdateBookRequest;
 use App\Http\Resources\Api\V1\BookResource;
 use App\Models\Book;
 use Illuminate\Database\Eloquent\Builder;
@@ -103,11 +104,7 @@ class BookController extends Controller
                 return $book;
             });
         } catch (UniqueConstraintViolationException $exception) {
-            $driverMessage = $exception->errorInfo[2] ?? '';
-            $isDuplicateIsbn = str_ends_with($driverMessage, " for key 'books_isbn_unique'")
-                || str_ends_with($driverMessage, " for key 'books.books_isbn_unique'");
-
-            if (! $isDuplicateIsbn) {
+            if (! $this->isDuplicateIsbn($exception)) {
                 throw $exception;
             }
 
@@ -119,5 +116,36 @@ class BookController extends Controller
         return $this->show($book)->response()
             ->setStatusCode(201)
             ->header('Location', route('api.v1.books.show', $book));
+    }
+
+    public function update(UpdateBookRequest $request, Book $book): BookResource
+    {
+        $attributes = $request->safe()->except('genres');
+        $genreIds = $request->validated('genres');
+
+        try {
+            DB::transaction(function () use ($book, $attributes, $genreIds): void {
+                $book->update($attributes);
+                $book->genres()->sync($genreIds);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! $this->isDuplicateIsbn($exception)) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'isbn' => $request->messages()['isbn.unique'],
+            ]);
+        }
+
+        return $this->show($book);
+    }
+
+    private function isDuplicateIsbn(UniqueConstraintViolationException $exception): bool
+    {
+        $driverMessage = $exception->errorInfo[2] ?? '';
+
+        return str_ends_with($driverMessage, " for key 'books_isbn_unique'")
+            || str_ends_with($driverMessage, " for key 'books.books_isbn_unique'");
     }
 }
