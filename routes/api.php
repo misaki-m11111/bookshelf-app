@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\BookController;
+use App\Http\Middleware\ValidateJsonBody;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,3 +24,6 @@ Route::get('/v1/books', [BookController::class, 'index'])->name('api.v1.books.in
 Route::get('/v1/books/{book}', [BookController::class, 'show'])
     ->whereNumber('book')
     ->name('api.v1.books.show');
+Route::post('/v1/books', [BookController::class, 'store'])
+    ->middleware(ValidateJsonBody::class)
+    ->name('api.v1.books.store');
