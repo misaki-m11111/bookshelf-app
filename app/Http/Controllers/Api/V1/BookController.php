@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexBookRequest;
+use App\Http\Requests\Api\V1\StoreBookRequest;
 use App\Http\Resources\Api\V1\BookResource;
 use App\Models\Book;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
@@ -84,5 +88,36 @@ class BookController extends Controller
         $book->loadCount('reviews');
 
         return new BookResource($book);
+    }
+
+    public function store(StoreBookRequest $request): JsonResponse
+    {
+        $attributes = $request->safe()->except('genres');
+        $genreIds = $request->validated('genres');
+
+        try {
+            $book = DB::transaction(function () use ($attributes, $genreIds): Book {
+                $book = Book::create($attributes);
+                $book->genres()->sync($genreIds);
+
+                return $book;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            $driverMessage = $exception->errorInfo[2] ?? '';
+            $isDuplicateIsbn = str_ends_with($driverMessage, " for key 'books_isbn_unique'")
+                || str_ends_with($driverMessage, " for key 'books.books_isbn_unique'");
+
+            if (! $isDuplicateIsbn) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'isbn' => $request->messages()['isbn.unique'],
+            ]);
+        }
+
+        return $this->show($book)->response()
+            ->setStatusCode(201)
+            ->header('Location', route('api.v1.books.show', $book));
     }
 }
