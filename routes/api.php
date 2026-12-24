@@ -27,3 +27,7 @@ Route::get('/v1/books/{book}', [BookController::class, 'show'])
 Route::post('/v1/books', [BookController::class, 'store'])
     ->middleware(ValidateJsonBody::class)
     ->name('api.v1.books.store');
+Route::put('/v1/books/{book}', [BookController::class, 'update'])
+    ->whereNumber('book')
+    ->middleware(ValidateJsonBody::class)
+    ->name('api.v1.books.update');
