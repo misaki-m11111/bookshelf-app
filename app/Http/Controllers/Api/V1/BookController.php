@@ -11,6 +11,7 @@ use App\Models\Book;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -139,6 +140,15 @@ class BookController extends Controller
         }
 
         return $this->show($book);
+    }
+
+    public function destroy(Book $book): Response
+    {
+        DB::transaction(function () use ($book): void {
+            $book->delete();
+        });
+
+        return response()->noContent();
     }
 
     private function isDuplicateIsbn(UniqueConstraintViolationException $exception): bool

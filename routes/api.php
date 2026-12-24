@@ -31,3 +31,6 @@ Route::put('/v1/books/{book}', [BookController::class, 'update'])
     ->whereNumber('book')
     ->middleware(ValidateJsonBody::class)
     ->name('api.v1.books.update');
+Route::delete('/v1/books/{book}', [BookController::class, 'destroy'])
+    ->whereNumber('book')
+    ->name('api.v1.books.destroy');
