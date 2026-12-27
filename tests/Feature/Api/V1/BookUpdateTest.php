@@ -123,6 +123,32 @@ class BookUpdateTest extends DatabaseTestCase
         $this->assertDatabaseMissing('book_genre', ['book_id' => $book->id, 'genre_id' => $newGenre->id]);
     }
 
+    public function test_a_genre_link_failure_rolls_back_the_book_update_and_owner_transfer(): void
+    {
+        $owner = User::factory()->create();
+        $newOwner = User::factory()->create();
+        $book = $this->createBook($owner);
+        $oldGenre = Genre::create(['name' => '小説']);
+        $newGenre = Genre::create(['name' => '歴史']);
+        $book->genres()->attach($oldGenre);
+
+        Book::updated(function () use ($newGenre): void {
+            $newGenre->delete();
+        });
+
+        $this->putJson(route('api.v1.books.update', $book), $this->input($book, $newOwner, $newGenre))
+            ->assertInternalServerError()
+            ->assertJsonStructure(['message']);
+
+        $this->assertDatabaseHas('books', [
+            'id' => $book->id,
+            'user_id' => $owner->id,
+            'title' => $book->title,
+        ]);
+        $this->assertSame([$oldGenre->id], $book->genres()->get()->modelKeys());
+        $this->assertDatabaseHas('genres', ['id' => $newGenre->id]);
+    }
+
     public function test_invalid_owner_ids_and_a_missing_book_do_not_update_the_existing_book(): void
     {
         $owner = User::factory()->create();
