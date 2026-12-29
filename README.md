@@ -1,78 +1,273 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BookShelf 書籍レビューアプリ
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+BookShelfは、書籍をジャンルで整理し、レビューや評価を共有できるWebアプリです。お気に入りやランキングから書籍を探せます。書籍情報は公開APIからも利用できます。
 
-## BookShelfの初期ユーザー設定
+## 実装済みの基本機能
 
-初期データを投入する前に、開発用の `.env` に `BOOKSHELF_SEED_USER_PASSWORD` を設定します。すでに `.env` がある場合は、そのファイルに設定行を追加してください。
+- 会員登録、ログイン、ログアウト
+- 書籍の一覧・詳細表示、登録者本人による編集・削除、ログイン利用者による書籍登録
+- ジャンルの一覧・詳細表示と登録・編集・削除
+- レビューの投稿・編集・削除と、レビューへのいいね
+- お気に入りの登録・解除・一覧表示
+- レビュー平均評価による書籍ランキング
+- 認証なしで利用できる書籍の公開API
 
-```dotenv
-BOOKSHELF_SEED_USER_PASSWORD=
+## 使用技術
+
+| 項目 | 技術 |
+| --- | --- |
+| バックエンド | PHP 8.5、Laravel 10.50.4、Laravel Fortify 1.36.2 |
+| データベース | MySQL 8.4 |
+| 開発環境 | Docker・Docker Compose、Laravel Sail 1.70.0、phpMyAdmin |
+| フロントエンド | Blade、Vite 5.4.21、Tailwind CSS 3.4.19、@tailwindcss/forms 0.5.11、Alpine.js 3.17.5 |
+| テスト・コード品質 | PHPUnit 10.5.67、Laravel Pint 1.30.4 |
+
+## 環境構築
+
+DockerとDocker Composeが利用できる環境を用意します。WindowsでWSL2を使用する場合は、以下のコマンドをUbuntuなどのWSL側のシェルで実行してください。
+
+### 1. リポジトリを取得してPHP依存パッケージを導入する
+
+```bash
+git clone https://github.com/misaki-m11111/bookshelf-app.git
+cd bookshelf-app
+
+docker run --rm \
+  -u "$(id -u):$(id -g)" \
+  -v "$(pwd):/var/www/html" \
+  -w /var/www/html \
+  -e COMPOSER_CACHE_DIR=/tmp/composer_cache \
+  laravelsail/php82-composer:latest composer install
 ```
 
-`=` の右側に、要件スプレッドシートのシート9「シーディング要件」E4にある初期ユーザー共通のパスワードを入れてください。設定が空、または8文字未満・72バイト超の場合、初期ユーザーの登録前に停止します。Seederは設定値をハッシュ化して保存します。`.env` はローカルに保持し、Gitには含めないでください。
+このComposer用コンテナは、`composer.lock` に記録された依存を導入するために使います。アプリはSailのPHP 8.5コンテナで起動します。
 
-初回のMigrationとSeederは開発用DB `laravel` が対象です。`testing` はPHPUnit専用です。Laravelの設定キャッシュが有効な場合は、`.env` の変更が反映される状態にしてから初期投入してください。
+### 2. ローカルの環境設定を作成する
 
-## About Laravel
+初回はリポジトリ直下で `.env.example` をコピーします。既に `.env` がある場合は、そのファイルの該当項目を確認してください。
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+```bash
+cp .env.example .env
+```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+ローカルの `.env` に、案件の要件シート4「環境構築手順」`D7` に沿って設定します。
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| 項目 | 設定値 |
+| --- | --- |
+| `DB_CONNECTION` | `mysql` |
+| `DB_HOST` | `mysql`（ComposeのMySQLサービス名） |
+| `DB_PORT` | `3306` |
+| `DB_DATABASE` | `laravel`（開発用DB） |
+| `DB_USERNAME` | `sail` |
+| `DB_PASSWORD` | 要件シート4「環境構築手順」`D7` 指定の開発用パスワード |
 
-## Learning Laravel
+`DB_PASSWORD` はLaravelからMySQLへ接続するために使います。開発用DBは `laravel`、PHPUnit用のDBは `testing` です。
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+`BOOKSHELF_SEED_USER_PASSWORD` はBookShelfの初期ユーザーがログインするためのパスワードです。案件の要件シート9「シーディング要件」`E4` の初期ユーザー共通パスワードを設定します。初期ユーザーのメールアドレスも同じセルで確認できます。設定が空、8文字未満、または72バイト超の場合、Seederは初期ユーザーの登録前に停止します。
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### 3. Sailを起動し、アプリキーを生成する
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+./vendor/bin/sail up -d
+./vendor/bin/sail ps
+./vendor/bin/sail artisan key:generate
+```
 
-## Laravel Sponsors
+`sail ps` でコンテナの起動状態を確認できます。
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+ローカル設定の変更後も古い値が使われる場合は、初期データ投入の前に `./vendor/bin/sail artisan config:clear` でLaravelの設定キャッシュを解除してください。
 
-### Premium Partners
+### 4. フロントエンドをビルドする
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+```bash
+./vendor/bin/sail npm ci
+./vendor/bin/sail npm run build
+```
 
-## Contributing
+フロントエンドの開発を続ける場合は、`./vendor/bin/sail npm run dev` でViteの開発サーバーを起動できます。
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 5. 空の開発DBにテーブルと初期データを作成する
 
-## Code of Conduct
+MySQLの起動後、接続先が空の開発用DB `laravel` であることを確認してから、初回に実行します。
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+./vendor/bin/sail artisan migrate --seed
+```
 
-## Security Vulnerabilities
+Migrationでテーブルを作成し、Seederで初期ユーザー5人、ジャンル10件、書籍11冊、レビュー32件と、お気に入り・いいねを投入します。完了後、書籍一覧を開き、手順2で確認した初期ユーザーのメールアドレスと設定したパスワードでログインできます。
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 開発環境URL
 
-## License
+| 対象 | URL（既定値） |
+| --- | --- |
+| BookShelf | <http://localhost> |
+| phpMyAdmin | <http://localhost:8080> |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 公開API一覧
+
+基本機能の書籍APIは認証不要です。
+
+| ID | HTTPメソッド | パス | 概要 |
+| --- | --- | --- | --- |
+| AP01 | GET | `/api/v1/books` | 書籍一覧を取得。キーワード検索、ジャンル絞り込み、ページネーションに対応 |
+| AP02 | GET | `/api/v1/books/{book}` | 書籍詳細を取得。ジャンルとレビューを含む |
+| AP03 | POST | `/api/v1/books` | 既存ユーザーのIDを `user_id` に指定して書籍を登録。成功時は `201` |
+| AP04 | PUT | `/api/v1/books/{book}` | 書籍を更新。必須の `user_id` に指定した既存ユーザーを登録者として保存 |
+| AP05 | DELETE | `/api/v1/books/{book}` | 書籍と関連するレビュー・いいね・お気に入り・ジャンル紐付けを削除。成功時は `204` |
+
+## ER図
+
+```mermaid
+erDiagram
+    users ||..o{ books : creates
+    users ||..o{ reviews : posts
+    books ||..o{ reviews : receives
+    books ||..o{ book_genre : classified
+    genres ||..o{ book_genre : categorizes
+    users ||..o{ favorites : saves
+    books ||..o{ favorites : saved
+    users ||..o{ review_likes : likes
+    reviews ||..o{ review_likes : liked
+
+    users {
+        bigint id PK
+        varchar(255) name
+        varchar(255) email UK
+        timestamp email_verified_at "NULL可"
+        varchar(255) password "ハッシュ"
+        varchar(100) remember_token "NULL可"
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    books {
+        bigint id PK
+        bigint user_id FK
+        varchar(255) title
+        varchar(255) author
+        varchar(13) isbn UK
+        date published_date
+        text description "NULL可"
+        varchar(2048) image_url "NULL可"
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    genres {
+        bigint id PK
+        varchar(255) name UK
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    reviews {
+        bigint id PK
+        bigint user_id FK
+        bigint book_id FK
+        tinyint rating "UNSIGNED"
+        text comment
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    book_genre {
+        bigint id PK
+        bigint book_id FK
+        bigint genre_id FK
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    favorites {
+        bigint id PK
+        bigint user_id FK
+        bigint book_id FK
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+    review_likes {
+        bigint id PK
+        bigint user_id FK
+        bigint review_id FK
+        timestamp created_at "NULL可"
+        timestamp updated_at "NULL可"
+    }
+```
+
+`PK` は主キー、`FK` は外部キー、`UK` は列単独の一意制約です。図中の `bigint` はすべて `BIGINT UNSIGNED` です。NULL可と注記した列には値の欠落を許容します。各外部キーは親1件を参照し、親は子を0件以上持てます。
+
+| テーブル | 組み合わせで一意になる列 |
+| --- | --- |
+| `reviews` | `(user_id, book_id)` |
+| `book_genre` | `(book_id, genre_id)` |
+| `favorites` | `(user_id, book_id)` |
+| `review_likes` | `(user_id, review_id)` |
+
+| 親を削除するときの動作 | 対象の外部キー |
+| --- | --- |
+| `RESTRICT`（関連行がある場合は削除を拒否） | `books.user_id`、`reviews.user_id`、`book_genre.genre_id` |
+| `CASCADE`（関連行も削除） | `reviews.book_id`、`book_genre.book_id`、`favorites.user_id`、`favorites.book_id`、`review_likes.user_id`、`review_likes.review_id` |
+
+外部キーが参照している親キーの更新は `RESTRICT` です。レビューの評価範囲（整数1〜5）はアプリケーションの入力検証で保証します。DBの評価列は `TINYINT UNSIGNED` です。
+
+### Laravelの管理用テーブル
+
+| テーブル | 役割 |
+| --- | --- |
+| `migrations` | 実行済みMigrationを記録する |
+| `password_reset_tokens` | パスワードリセット用のトークンを管理する |
+| `personal_access_tokens` | Laravel Sanctumのパーソナルアクセストークンを管理する |
+| `failed_jobs` | 失敗したキュージョブを記録する |
+
+## テスト・コード品質
+
+まずSAFE01を実行し、PHPUnitの実接続先がMySQLの `testing` であることを確認します。失敗した場合はDBを使うテストを中止してください。
+
+```bash
+./vendor/bin/sail artisan test --filter=DatabaseConnectionSafetyTest
+```
+
+### 初回のみテストDBにテーブルを作成する
+
+初回のMySQLコンテナ初期化時に、Sailが `testing` データベースを作成します。SAFE01が通過し、テスト用テーブルをまだ作成していない場合に、以下を実行します。
+
+SAFE01はPHPUnitの接続先を確認します。以下のコマンドは、Migrationを行うPHPプロセス自身がMySQLに `SELECT DATABASE()` を実行し、実接続先が `testing` と確認できた場合だけ、同じ接続でMigrationを実行します。
+
+```bash
+./vendor/bin/sail exec -T -e APP_ENV=testing -e DB_DATABASE=testing laravel.test php <<'PHP'
+<?php
+
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+$kernel->bootstrap();
+
+if (! $app->environment('testing')) {
+    file_put_contents('php://stderr', "testing環境を確認できないため中止します。\n");
+    exit(1);
+}
+
+$connection = $app->make('db')->connection('mysql');
+$row = $connection->selectOne('SELECT DATABASE() AS database_name', [], false);
+
+if ($connection->getDriverName() !== 'mysql' || ($row->database_name ?? null) !== 'testing') {
+    file_put_contents('php://stderr', "MySQLのtestingへの実接続を確認できないため中止します。\n");
+    exit(1);
+}
+
+echo "MySQLのtestingへの実接続を確認しました。\n";
+exit($kernel->call('migrate', ['--database' => 'mysql'], new Symfony\Component\Console\Output\ConsoleOutput));
+PHP
+```
+
+実接続先の確認やMigrationでエラーが出た場合は、全件テストに進まず設定を確認してください。`testing` へのSeeder実行は不要です。
+
+### 全件テストとPintを実行する
+
+SAFE01と初回のテストDB準備が完了した状態で実行します。
+
+```bash
+./vendor/bin/sail artisan test
+./vendor/bin/sail bin pint --test
+```
+
+PHP 8.5では、既知の `PDO::MYSQL_ATTR_SSL_CA` の非推奨通知が表示されることがあります。テストの失敗件数は実行結果で確認してください。
+
+## 作成者
+
+森下　美咲（GitHub [@misaki-m11111](https://github.com/misaki-m11111)）
