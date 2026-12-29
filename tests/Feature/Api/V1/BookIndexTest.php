@@ -5,7 +5,9 @@ namespace Tests\Feature\Api\V1;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\User;
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Tests\DatabaseTestCase;
 
 class BookIndexTest extends DatabaseTestCase
@@ -131,6 +133,29 @@ class BookIndexTest extends DatabaseTestCase
     {
         $this->patch(route('api.v1.books.index'))->assertStatus(405)
             ->assertJsonStructure(['message']);
+    }
+
+    public function test_the_api_limits_each_guest_ip_to_sixty_requests_per_minute(): void
+    {
+        $this->assertInstanceOf(ArrayStore::class, Cache::store(config('cache.limiter'))->getStore());
+
+        $url = route('api.v1.books.index');
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10']);
+        $this->freezeTime();
+
+        try {
+            for ($requestNumber = 1; $requestNumber <= 60; $requestNumber++) {
+                $this->get($url)->assertOk();
+            }
+
+            $this->get($url)->assertTooManyRequests()
+                ->assertExactJson(['message' => 'Too Many Requests']);
+
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11'])
+                ->get($url)->assertOk();
+        } finally {
+            $this->travelBack();
+        }
     }
 
     private function createBook(
