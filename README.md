@@ -216,7 +216,7 @@ erDiagram
 
 ## テスト・コード品質
 
-まずSAFE01を実行し、PHPUnitの実接続先がMySQLの `testing` であることを確認します。失敗した場合はDBを使うテストを中止してください。
+まずテストDBの接続先確認を実行し、PHPUnitの実接続先がMySQLの `testing` であることを確認します。失敗した場合はDBを使うテストを中止してください。
 
 ```bash
 ./vendor/bin/sail artisan test --filter=DatabaseConnectionSafetyTest
@@ -224,9 +224,9 @@ erDiagram
 
 ### 初回のみテストDBにテーブルを作成する
 
-初回のMySQLコンテナ初期化時に、Sailが `testing` データベースを作成します。SAFE01が通過し、テスト用テーブルをまだ作成していない場合に、以下を実行します。
+初回のMySQLコンテナ初期化時に、Sailが `testing` データベースを作成します。テストDBの接続先確認が通過し、テスト用テーブルをまだ作成していない場合に、以下を実行します。
 
-SAFE01はPHPUnitの接続先を確認します。以下のコマンドは、Migrationを行うPHPプロセス自身がMySQLに `SELECT DATABASE()` を実行し、実接続先が `testing` と確認できた場合だけ、同じ接続でMigrationを実行します。
+上記の確認はPHPUnitの接続先を確認します。Migrationは別のPHPプロセスで実行されるため、以下のコマンドではそのプロセス自身がMySQLに `SELECT DATABASE()` を実行し、実接続先が `testing` と確認できた場合だけ、同じ接続でMigrationを実行します。
 
 ```bash
 ./vendor/bin/sail exec -T -e APP_ENV=testing -e DB_DATABASE=testing laravel.test php <<'PHP'
@@ -259,7 +259,7 @@ PHP
 
 ### 全件テストとPintを実行する
 
-SAFE01と初回のテストDB準備が完了した状態で実行します。
+テストDBの接続先確認と初回のテストDB準備が完了した状態で実行します。
 
 ```bash
 ./vendor/bin/sail artisan test
