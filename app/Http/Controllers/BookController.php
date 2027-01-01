@@ -2,28 +2,83 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexBookRequest;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Genre;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class BookController extends Controller
 {
-    public function index(): View
+    public function index(IndexBookRequest $request): View
     {
-        $books = Book::query()
-            ->with('genres')
-            ->withAvg('reviews', 'rating')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(10);
+        $filters = $request->validated();
+        $page = (int) ($filters['page'] ?? 1);
+        $sort = $filters['sort'] ?? 'latest';
 
-        return view('books.index', ['books' => $books]);
+        $genres = Genre::query()
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        $query = Book::query()
+            ->with('genres')
+            ->withAvg('reviews', 'rating');
+
+        if (isset($filters['keyword'])) {
+            $pattern = '%'.strtr(
+                $filters['keyword'],
+                ['!' => '!!', '%' => '!%', '_' => '!_']
+            ).'%';
+
+            $query->where(function (Builder $books) use ($pattern): void {
+                $books->whereRaw("title LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("author LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        if (isset($filters['genre'])) {
+            $query->whereHas('genres', function (Builder $genres) use ($filters): void {
+                $genres->where('genres.id', $filters['genre']);
+            });
+        }
+
+        $perPage = 10;
+        $total = $query->count();
+
+        match ($sort) {
+            'oldest' => $query->orderBy('created_at')->orderBy('id'),
+            'title' => $query->orderBy('title')->orderBy('id'),
+            'rating' => $query
+                ->orderByRaw('reviews_avg_rating IS NULL')
+                ->orderByDesc('reviews_avg_rating')
+                ->orderBy('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
+
+        $books = collect();
+
+        if ($page <= ceil($total / $perPage)) {
+            $books = $query->forPage($page, $perPage)->get();
+        }
+
+        $paginator = new LengthAwarePaginator($books, $total, $perPage, $page, [
+            'path' => $request->url(),
+        ]);
+
+        $paginator->appends($filters);
+
+        return view('books.index', [
+            'books' => $paginator,
+            'genres' => $genres,
+        ]);
     }
 
     public function create(): View
