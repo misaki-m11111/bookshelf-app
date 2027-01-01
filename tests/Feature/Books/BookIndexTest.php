@@ -26,7 +26,7 @@ class BookIndexTest extends DatabaseTestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('書籍が登録されていません。')
+            ->assertSee('書籍が見つかりませんでした。')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('href="'.route('register').'"', false)
             ->assertSee('href="'.route('books.create').'"', false)
@@ -118,7 +118,7 @@ class BookIndexTest extends DatabaseTestCase
         }
         $queriesForFiveBooks = $this->listQueries();
 
-        $this->assertCount(1, array_filter($queriesForFiveBooks, fn (string $sql) => str_contains($sql, '`genres`')));
+        $this->assertCount(2, array_filter($queriesForFiveBooks, fn (string $sql) => str_contains($sql, '`genres`')));
         $this->assertCount(1, array_filter($queriesForFiveBooks, fn (string $sql) => str_contains($sql, '`reviews`')));
         $this->assertCount(count($queriesForOneBook), $queriesForFiveBooks);
     }

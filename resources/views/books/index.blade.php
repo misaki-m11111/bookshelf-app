@@ -7,30 +7,84 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            @if (Route::has('books.create'))
-                <div class="mb-4 flex justify-end">
-                    <a href="{{ route('books.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                        書籍を登録
-                    </a>
-                </div>
-            @endif
-
             @if(session('success'))
                 <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
                     {{ session('success') }}
                 </div>
             @endif
 
+            @if(session('error'))
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            <!-- 検索フォーム -->
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                <div class="p-6 text-gray-900">
+                    <form action="{{ route('books.index') }}" method="GET" class="space-y-4" novalidate>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="keyword" class="block text-sm font-medium text-gray-700 mb-1">キーワード</label>
+                                <input type="text" name="keyword" id="keyword" value="{{ is_string(request('keyword')) ? request('keyword') : '' }}" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="タイトル・著者で検索">
+                                @error('keyword')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="genre" class="block text-sm font-medium text-gray-700 mb-1">ジャンル</label>
+                                <select name="genre" id="genre" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    <option value="">すべて</option>
+                                    @foreach($genres ?? [] as $genre)
+                                        <option value="{{ $genre->id }}" {{ ! $errors->has('genre') && is_scalar(request('genre')) && (string) request('genre') === (string) $genre->id ? 'selected' : '' }}>
+                                            {{ $genre->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('genre')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="sort" class="block text-sm font-medium text-gray-700 mb-1">並び順</label>
+                                <select name="sort" id="sort" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>新しい順</option>
+                                    <option value="oldest" {{ request('sort') === 'oldest' ? 'selected' : '' }}>古い順</option>
+                                    <option value="rating" {{ request('sort') === 'rating' ? 'selected' : '' }}>評価順</option>
+                                    <option value="title" {{ request('sort') === 'title' ? 'selected' : '' }}>タイトル順</option>
+                                </select>
+                                @error('sort')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        @error('page')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                                    検索
+                                </button>
+                                <a href="{{ route('books.index') }}" class="text-gray-600 hover:text-gray-900">
+                                    リセット
+                                </a>
+                            </div>
+                            <a href="{{ route('books.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                                書籍を登録
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if(! $errors->any() && ((is_string(request('keyword')) && request('keyword') !== '') || (is_scalar(request('genre')) && request('genre') !== '')))
+                <div class="mb-4 text-gray-600">
+                    検索結果: {{ $books->total() }}件
+                </div>
+            @endif
+
+            @if(! $errors->any())
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     @if($books->isEmpty())
-                        <p class="text-gray-500">書籍が登録されていません。</p>
+                        <p class="text-gray-500">書籍が見つかりませんでした。</p>
                     @else
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            @php($cardTag = Route::has('books.show') ? 'a' : 'div')
                             @foreach($books as $book)
-                                <{{ $cardTag }} @if ($cardTag === 'a') href="{{ route('books.show', $book) }}" @endif
-                                    @class(['block border rounded-lg p-4 shadow', 'hover:shadow-lg transition cursor-pointer' => $cardTag === 'a'])>
+                                <a href="{{ route('books.show', $book) }}" class="block border rounded-lg p-4 shadow hover:shadow-lg transition cursor-pointer">
                                     @if($book->image_url)
                                         <img src="{{ $book->image_url }}" alt="{{ $book->title }}" class="w-full h-48 object-cover mb-4 rounded">
                                     @else
@@ -38,7 +92,7 @@
                                             <span class="text-gray-500">画像なし</span>
                                         </div>
                                     @endif
-                                    <h3 @class(['font-bold text-lg mb-2 text-blue-600', 'hover:text-blue-800' => $cardTag === 'a'])>
+                                    <h3 class="font-bold text-lg mb-2 text-blue-600 hover:text-blue-800">
                                         {{ $book->title }}
                                     </h3>
                                     <p class="text-gray-600 text-sm mb-2">{{ $book->author }}</p>
@@ -63,7 +117,7 @@
                                             </span>
                                         </div>
                                     @endif
-                                </{{ $cardTag }}>
+                                </a>
                             @endforeach
                         </div>
 
@@ -73,6 +127,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </x-app-layout>
